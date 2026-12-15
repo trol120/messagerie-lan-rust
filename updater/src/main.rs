@@ -47,20 +47,46 @@ fn main() {
     let repo = &args[2];
     let expected_hash = args.get(3).map(|s| s.to_lowercase());
 
-    let api_url = format!("https://api.github.com/repos/{repo}/releases/latest");
+   let api_url = format!("https://api.github.com/repos/{repo}/releases/latest");
     let client = reqwest::blocking::Client::builder()
         .user_agent("messagerie-updater")
         .build()
         .unwrap();
 
-    let release: LatestRelease = match client.get(&api_url).send().and_then(|r| r.json()) {
-        Ok(rel) => rel,
+    // <-- Collez votre bloc ici :
+    let resp = match client.get(&api_url).send() {
+        Ok(r) => r,
         Err(e) => {
-            eprintln!("Erreur récupération release ({}): {e}", release_err_fallback(&api_url));
+            eprintln!("Erreur réseau sur {api_url}: {e}");
             return;
         }
     };
 
+    let resp = match resp.error_for_status() {
+        Ok(r) => r,
+        Err(e) => {
+            eprintln!("Réponse HTTP invalide sur {api_url}: {e}");
+            return;
+        }
+    };
+
+    let body_text = match resp.text() {
+        Ok(t) => t,
+        Err(e) => {
+            eprintln!("Lecture du corps impossible: {e}");
+            return;
+        }
+    };
+
+    let release: LatestRelease = match serde_json::from_str(&body_text) {
+        Ok(rel) => rel,
+        Err(e) => {
+            eprintln!("JSON inattendu ({e}): {body_text}");
+            return;
+        }
+    };
+
+    // <-- Suite du code juste après (recherche de `exe_name` dans `release.assets`)
     let exe_name = if cfg!(windows) {
         "messagerie-client.exe"
     } else {
@@ -104,8 +130,4 @@ fn main() {
     }
 
     let _ = Command::new(&client_path).spawn();
-}
-
-fn release_err_fallback(url: &str) -> &str {
-    url
 }
