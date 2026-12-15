@@ -1,0 +1,8 @@
+[package]
+name = "messagerie-server"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+messagerie-protocol = { path = "../protocol" }
+serde_json = "1.0"

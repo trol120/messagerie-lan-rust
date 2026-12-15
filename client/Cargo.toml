@@ -1,0 +1,12 @@
+[package]
+name = "messagerie-client"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+base64 = "0.22"
+eframe = "0.29"
+messagerie-protocol = { path = "../protocol" }
+rfd = "0.15"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
